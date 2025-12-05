@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Sambhram 2025</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --primary: #ff0055; --secondary: #00f2ff; --bg: #0a0a0a; --surface: #151515; --border: #333; --text: #eee; }
+        body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+        
+        /* Login Screen */
+        #loginScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 2000; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+        .login-box { background: var(--surface); padding: 40px; border-radius: 15px; border: 1px solid var(--border); text-align: center; width: 300px; }
+        .login-input { width: 100%; padding: 12px; margin: 15px 0; background: #000; border: 1px solid var(--border); color: #fff; border-radius: 5px; outline: none; }
+        
+        /* Dashboard */
+        #dashboard { display: none; }
+        
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); }
+        h1 { margin: 0; font-size: 1.5rem; color: var(--secondary); }
+        
+        /* Controls */
+        .controls { display: grid; grid-template-columns: 2fr 1fr auto auto; gap: 15px; margin-bottom: 20px; }
+        input, select { padding: 12px; background: #000; border: 1px solid var(--border); color: white; border-radius: 8px; outline: none; }
+        
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-logout { background: #333; color: #aaa; border: 1px solid #444; }
+        .btn-logout:hover { background: #444; color: white; }
+
+        /* Booking List */
+        .booking-row { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 15px; padding: 20px; display: grid; grid-template-columns: 50px 2fr 3fr 1fr 150px; gap: 20px; align-items: start; transition: 0.2s; }
+        .booking-row:hover { border-color: #555; }
+        
+        .serial-no { font-size: 1.2rem; font-weight: bold; color: #444; display: flex; align-items: center; justify-content: center; height: 100%; }
+        
+        .user-details h3 { margin: 0 0 5px; color: #fff; font-size: 1.1rem; }
+        .user-meta { font-size: 0.85rem; color: #888; line-height: 1.4; }
+        
+        /* Event List Styling */
+        .event-list-container { display: flex; flex-direction: column; gap: 8px; }
+        .event-entry { background: rgba(255,255,255,0.03); padding: 8px 12px; border-radius: 6px; border-left: 3px solid var(--secondary); font-size: 0.9rem; }
+        .event-entry.group { border-left-color: var(--primary); }
+        .team-info { display: block; font-size: 0.8rem; color: #aaa; margin-top: 2px; padding-left: 5px; border-left: 1px solid #444; margin-left: 2px; }
+
+        .payment-info { font-weight: bold; font-size: 1.1rem; color: #ddd; text-align: right; }
+        
+        .actions { display: flex; flex-direction: column; gap: 8px; }
+        .btn-verify { background: rgba(0, 255, 136, 0.1); color: #00ff88; border: 1px solid #00ff88; width: 100%; padding: 8px; border-radius: 5px; cursor: pointer; }
+        .btn-verify:hover { background: #00ff88; color: black; }
+        .btn-reject { background: rgba(255, 0, 85, 0.1); color: #ff0055; border: 1px solid #ff0055; width: 100%; padding: 8px; border-radius: 5px; cursor: pointer; }
+        .btn-reject:hover { background: #ff0055; color: white; }
+
+        .status-badge { text-align: center; padding: 5px; border-radius: 5px; font-weight: bold; font-size: 0.9rem; }
+        .verified { color: #00ff88; border: 1px solid #00ff88; }
+        .rejected { color: #ff0055; border: 1px solid #ff0055; }
+
+        @media (max-width: 1000px) {
+            .booking-row { grid-template-columns: 50px 1fr; grid-template-rows: auto auto auto; gap: 15px; }
+            .event-list-container { grid-column: 2; }
+            .payment-info { grid-column: 2; text-align: left; }
+            .actions { grid-column: 2; flex-direction: row; }
+            .serial-no { grid-row: 1 / span 4; align-items: flex-start; padding-top: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Login Screen -->
+    <div id="loginScreen">
+        <div class="login-box">
+            <h2 style="color:var(--primary); margin-bottom:20px;">Admin Access</h2>
+            <input type="password" id="adminPassword" class="login-input" placeholder="Enter Access Code">
+            <button class="btn btn-primary" onclick="login()">Login</button>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard">
+        <header>
+            <div>
+                <h1>Admin Dashboard</h1>
+                <p style="color:#666; margin:5px 0 0;">Manage registrations & Verify payments</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:20px;">
+                <div style="text-align: right;">
+                    <div style="font-size:1.5rem; font-weight:bold; color:white;" id="totalCount">0</div>
+                    <div style="font-size:0.8rem; color:#666;">Total Registrations</div>
+                </div>
+                <button class="btn btn-logout" onclick="logout()">Logout <i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </header>
+
+        <div class="controls">
+            <input type="text" id="searchInput" placeholder="Search Name, Email, Ticket ID..." onkeyup="filterBookings()">
+            <select id="eventFilter" onchange="filterBookings()">
+                <option value="all">Filter by Event</option>
+            </select>
+            <select id="statusFilter" onchange="filterBookings()">
+                <option value="all">All Status</option>
+                <option value="verifying" selected>Pending</option>
+                <option value="verified">Verified</option>
+                <option value="rejected">Rejected</option>
+            </select>
+            <button class="btn" style="background:#333; color:white;" onclick="fetchBookings()"><i class="fas fa-sync-alt"></i></button>
+        </div>
+
+        <div id="bookingsList">
+            <div style="text-align:center; padding:50px; color:#666;">Loading...</div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = "YOUR_SUPABASE_URL_HERE";
+        const SUPABASE_KEY = "YOUR_SUPABASE_ANON_KEY_HERE";
+        const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let allBookings = [];
+
+        // Auth Logic
+        function checkAuth() {
+            if (localStorage.getItem('sambhram_admin_auth') === 'true') {
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                fetchBookings();
+            }
+        }
+
+        function login() {
+            const pass = document.getElementById('adminPassword').value;
+            if (pass === 'admin2025') {
+                localStorage.setItem('sambhram_admin_auth', 'true');
+                checkAuth();
+            } else {
+                alert('Invalid Access Code');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('sambhram_admin_auth');
+            window.location.reload();
+        }
+
+        // Data Fetching
+        async function fetchBookings() {
+            document.getElementById('bookingsList').innerHTML = '<div style="text-align:center; padding:50px;">Refreshing...</div>';
+            
+            try {
+                const { data, error } = await sb
+                    .from('bookings')
+                    .select('*, event_registrations(*)')
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+                
+                allBookings = data;
+                populateEventFilter(data);
+                renderBookings(data);
+                document.getElementById('totalCount').textContent = data.length;
+
+            } catch (err) {
+                console.error(err);
+                alert("Error fetching data");
+            }
+        }
+
+        function populateEventFilter(data) {
+            const events = new Set();
+            data.forEach(b => {
+                b.event_registrations.forEach(e => events.add(e.event_name));
+            });
+            const select = document.getElementById('eventFilter');
+            const currentVal = select.value;
+            select.innerHTML = '<option value="all">Filter by Event</option>';
+            Array.from(events).sort().forEach(ev => {
+                select.innerHTML += `<option value="${ev}">${ev}</option>`;
+            });
+            select.value = currentVal;
+        }
+
+        function renderBookings(data) {
+            const list = document.getElementById('bookingsList');
+            list.innerHTML = '';
+
+            if (data.length === 0) {
+                list.innerHTML = '<div style="text-align:center; color:#444; padding:20px;">No bookings found.</div>';
+                return;
+            }
+
+            data.forEach((b, index) => {
+                // Generate Event HTML
+                const eventsHtml = b.event_registrations.map(e => {
+                    let teamHtml = '';
+                    let borderClass = '';
+                    
+                    if (e.event_type === 'Group') {
+                        borderClass = 'group';
+                        teamHtml = `
+                            <span class="team-info">
+                                <strong>Team:</strong> ${e.team_name || 'N/A'}<br>
+                                <strong>Lead:</strong> ${e.team_leader_name || 'N/A'}
+                            </span>`;
+                    }
+                    
+                    return `<div class="event-entry ${borderClass}">
+                        <div style="font-weight:600; color:#fff;">${e.event_name}</div>
+                        ${teamHtml}
+                    </div>`;
+                }).join('');
+
+                // Action Buttons
+                let actionHtml = '';
+                if (b.payment_status === 'verified') {
+                    actionHtml = `<div class="status-badge verified"><i class="fas fa-check"></i> Verified</div>
+                                  <button style="font-size:0.8rem; background:transparent; border:none; color:#666; cursor:pointer; margin-top:5px; text-decoration:underline;" onclick="updateStatus('${b.ticket_id}', 'verifying')">Undo</button>`;
+                } else if (b.payment_status === 'rejected') {
+                    actionHtml = `<div class="status-badge rejected"><i class="fas fa-times"></i> Rejected</div>
+                                  <button style="font-size:0.8rem; background:transparent; border:none; color:#666; cursor:pointer; margin-top:5px; text-decoration:underline;" onclick="updateStatus('${b.ticket_id}', 'verifying')">Undo</button>`;
+                } else {
+                    actionHtml = `
+                        <button class="btn-verify" onclick="updateStatus('${b.ticket_id}', 'verified')">Verify</button>
+                        <button class="btn-reject" onclick="updateStatus('${b.ticket_id}', 'rejected')">Reject</button>
+                    `;
+                }
+
+                list.innerHTML += `
+                    <div class="booking-row">
+                        <div class="serial-no">#${index + 1}</div>
+                        
+                        <div class="user-details">
+                            <h3>${b.full_name}</h3>
+                            <div class="user-meta">
+                                ${b.email}<br>
+                                ${b.phone}<br>
+                                <span style="color:#666;">${b.college}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="event-list-container">
+                            ${eventsHtml}
+                        </div>
+                        
+                        <div class="payment-info">
+                            ₹${b.total_amount}
+                        </div>
+                        
+                        <div class="actions">
+                            ${actionHtml}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function filterBookings() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const eventFilter = document.getElementById('eventFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            const filtered = allBookings.filter(b => {
+                const matchesSearch = b.full_name.toLowerCase().includes(search) || 
+                                      b.email.toLowerCase().includes(search) || 
+                                      b.ticket_id.includes(search);
+                const matchesEvent = eventFilter === 'all' || b.event_registrations.some(e => e.event_name === eventFilter);
+                const matchesStatus = statusFilter === 'all' || b.payment_status === statusFilter;
+
+                return matchesSearch && matchesEvent && matchesStatus;
+            });
+
+            renderBookings(filtered);
+        }
+
+        async function updateStatus(ticketId, newStatus) {
+            if (!confirm(`Mark as ${newStatus}?`)) return;
+            try {
+                const { error } = await sb.from('bookings').update({ payment_status: newStatus }).eq('ticket_id', ticketId);
+                if (error) throw error;
+                const booking = allBookings.find(b => b.ticket_id === ticketId);
+                if (booking) booking.payment_status = newStatus;
+                filterBookings();
+            } catch (err) {
+                console.error(err);
+                alert("Update failed");
+            }
+        }
+
+        // Init
+        checkAuth();
+    </script>
+</body>
+</html>

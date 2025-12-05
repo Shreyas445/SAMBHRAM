@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check-in Portal | Sambhram 2025</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <style>
+        :root { --primary: #ff0055; --secondary: #00f2ff; --bg: #0a0a0a; --surface: #151515; --border: #333; --text: #eee; }
+        body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+        
+        /* Login Screen */
+        #loginScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 2000; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+        .login-box { background: var(--surface); padding: 40px; border-radius: 15px; border: 1px solid var(--border); text-align: center; width: 300px; }
+        .login-input { width: 100%; padding: 12px; margin: 15px 0; background: #000; border: 1px solid var(--border); color: #fff; border-radius: 5px; outline: none; }
+        
+        /* Dashboard */
+        #dashboard { display: none; }
+        
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); }
+        h1 { margin: 0; font-size: 1.5rem; color: var(--secondary); }
+        
+        /* Controls */
+        .controls { display: grid; grid-template-columns: 2fr 1fr 1fr auto auto; gap: 15px; margin-bottom: 20px; }
+        input, select { padding: 12px; background: #000; border: 1px solid var(--border); color: white; border-radius: 8px; outline: none; }
+        
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-scan { background: var(--primary); color: white; display: flex; align-items: center; gap: 10px; }
+        .btn-logout { background: #333; color: #aaa; border: 1px solid #444; }
+
+        /* Booking Row */
+        .booking-row { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 15px; padding: 20px; display: grid; grid-template-columns: 50px 2fr 3fr 1fr 180px; gap: 20px; align-items: center; transition: 0.2s; }
+        .booking-row:hover { border-color: #555; }
+        
+        .serial-no { font-size: 1.2rem; font-weight: bold; color: #444; display: flex; align-items: center; justify-content: center; height: 100%; }
+        
+        .user-details h3 { margin: 0 0 5px; color: #fff; font-size: 1.1rem; }
+        .user-meta { font-size: 0.85rem; color: #888; line-height: 1.4; }
+        
+        /* Event Styling */
+        .event-list-container { display: flex; flex-direction: column; gap: 8px; }
+        .event-entry { background: rgba(255,255,255,0.03); padding: 8px 12px; border-radius: 6px; border-left: 3px solid var(--secondary); font-size: 0.9rem; }
+        .event-entry.group { border-left-color: var(--primary); }
+        .team-info { display: block; font-size: 0.8rem; color: #aaa; margin-top: 2px; padding-left: 5px; border-left: 1px solid #444; margin-left: 2px; }
+
+        /* Payment Amount Styling */
+        .payment-amount { color: #00ff88; font-weight: bold; font-size: 1.2rem; text-align: right; font-family: monospace; }
+
+        /* Status Badges */
+        .status-badge { text-align: center; padding: 5px 10px; border-radius: 5px; font-weight: bold; font-size: 0.85rem; display: inline-block; }
+        .checked-in { color: #00ff88; border: 1px solid #00ff88; background: rgba(0, 255, 136, 0.1); }
+        .pending { color: #aaa; border: 1px solid #444; background: rgba(255, 255, 255, 0.05); }
+        .checkin-time { font-size: 0.75rem; color: #666; margin-top: 5px; text-align: right; }
+
+        /* Scanner Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 3000; justify-content: center; align-items: center; flex-direction: column; }
+        #reader { width: 100%; max-width: 500px; border: 1px solid #333; border-radius: 10px; overflow: hidden; background: #000; }
+        
+        /* Details Modal */
+        .details-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 3001; justify-content: center; align-items: center; }
+        .details-content { background: var(--surface); padding: 30px; border-radius: 20px; width: 90%; max-width: 500px; border: 1px solid var(--secondary); text-align: center; }
+
+        @media (max-width: 1000px) {
+            .booking-row { grid-template-columns: 50px 1fr; grid-template-rows: auto auto auto; gap: 15px; }
+            .event-list-container { grid-column: 2; }
+            .checkin-status-col { grid-column: 2; text-align: left; }
+            .checkin-time { text-align: left; }
+            .serial-no { grid-row: 1 / span 4; align-items: flex-start; padding-top: 5px; }
+            .controls { grid-template-columns: 1fr; }
+            .payment-amount { text-align: left; grid-column: 2; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Login Screen -->
+    <div id="loginScreen">
+        <div class="login-box">
+            <h2 style="color:var(--secondary); margin-bottom:20px;">Check-in Access</h2>
+            <input type="password" id="accessCode" class="login-input" placeholder="Enter Code">
+            <button class="btn btn-scan" style="justify-content:center; width:100%;" onclick="login()">Enter Portal</button>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard">
+        <header>
+            <div>
+                <h1>Check-in Portal</h1>
+                <p style="color:#666; margin:5px 0 0;">Verified Participants Only</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:15px;">
+                <button class="btn btn-scan" onclick="startScanner()">
+                    <i class="fas fa-qrcode"></i> Scan QR
+                </button>
+                <button class="btn btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </header>
+
+        <div class="controls">
+            <input type="text" id="searchInput" placeholder="Search Name, Team, Email..." onkeyup="filterBookings()">
+            
+            <select id="eventFilter" onchange="filterBookings()">
+                <option value="all">Filter by Event</option>
+                <!-- Populated via JS -->
+            </select>
+
+            <select id="statusFilter" onchange="filterBookings()">
+                <option value="all">All Check-in Status</option>
+                <option value="checked">Checked In</option>
+                <option value="pending">Not Checked In</option>
+            </select>
+            
+            <div></div> <!-- Spacer -->
+            <button class="btn" style="background:#333; color:white;" onclick="fetchBookings()"><i class="fas fa-sync-alt"></i></button>
+        </div>
+
+        <div id="bookingsList">
+            <div style="text-align:center; padding:50px; color:#666;">Loading...</div>
+        </div>
+    </div>
+
+    <!-- Scanner Modal -->
+    <div id="scannerModal" class="modal">
+        <h2 style="color:white; margin-bottom:20px;">Scan Participant QR</h2>
+        <div id="reader"></div>
+        <button class="btn" style="background:#333; color:white; margin-top:20px;" onclick="stopScanner()">Close Scanner</button>
+    </div>
+
+    <!-- Details Modal -->
+    <div id="detailsModal" class="details-modal">
+        <div class="details-content">
+            <h2 style="color:var(--primary); margin-bottom:20px;">Participant Found</h2>
+            <div id="scanResultContent" style="text-align:left; background:rgba(0,0,0,0.3); padding:20px; border-radius:10px; margin-bottom:20px;">
+                <!-- Populated via JS -->
+            </div>
+            <div style="display:flex; gap:10px; justify-content:center;">
+                <button class="btn btn-scan" onclick="confirmCheckIn()">
+                    <i class="fas fa-check-circle"></i> Check In
+                </button>
+                <button class="btn" style="background:transparent; border:1px solid #444; color:#aaa;" onclick="closeDetails()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = "YOUR_SUPABASE_URL_HERE";
+        const SUPABASE_KEY = "YOUR_SUPABASE_ANON_KEY_HERE";
+        const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let allBookings = [];
+        let html5QrcodeScanner = null;
+        let currentTicketId = null;
+
+        // --- Auth ---
+        function checkAuth() {
+            if (localStorage.getItem('sambhram_checkin_auth') === 'true') {
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                fetchBookings();
+            }
+        }
+
+        function login() {
+            const pass = document.getElementById('accessCode').value;
+            if (pass === 'checkin2025') {
+                localStorage.setItem('sambhram_checkin_auth', 'true');
+                checkAuth();
+            } else {
+                alert('Invalid Code');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('sambhram_checkin_auth');
+            window.location.reload();
+        }
+
+        // --- Data Fetching ---
+        async function fetchBookings() {
+            document.getElementById('bookingsList').innerHTML = '<div style="text-align:center; padding:50px; color:#666;">Refreshing...</div>';
+            try {
+                // FETCH ONLY VERIFIED PAYMENTS
+                const { data, error } = await sb
+                    .from('bookings')
+                    .select('*, event_registrations(*)')
+                    .eq('payment_status', 'verified') // <--- Filter applied here
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+                allBookings = data;
+                populateEventFilter(data);
+                renderBookings(data);
+            } catch (err) {
+                console.error(err);
+                alert("Error loading data");
+            }
+        }
+
+        function populateEventFilter(data) {
+            const events = new Set();
+            data.forEach(b => {
+                b.event_registrations.forEach(e => events.add(e.event_name));
+            });
+            const select = document.getElementById('eventFilter');
+            const currentVal = select.value;
+            select.innerHTML = '<option value="all">Filter by Event</option>';
+            Array.from(events).sort().forEach(ev => {
+                select.innerHTML += `<option value="${ev}">${ev}</option>`;
+            });
+            select.value = currentVal;
+        }
+
+        function renderBookings(data) {
+            const list = document.getElementById('bookingsList');
+            list.innerHTML = '';
+
+            if (data.length === 0) {
+                list.innerHTML = '<div style="text-align:center; padding:20px; color:#444;">No verified participants found.</div>';
+                return;
+            }
+
+            data.forEach((b, index) => {
+                // Generate Event List
+                const eventsHtml = b.event_registrations.map(e => {
+                    let teamHtml = '';
+                    let borderClass = '';
+                    
+                    if (e.event_type === 'Group') {
+                        borderClass = 'group';
+                        teamHtml = `
+                            <span class="team-info">
+                                <strong>Team:</strong> ${e.team_name || 'N/A'}<br>
+                                <strong>Lead:</strong> ${e.team_leader_name || 'N/A'}
+                            </span>`;
+                    }
+                    
+                    return `<div class="event-entry ${borderClass}">
+                        <div style="font-weight:600; color:#fff;">${e.event_name}</div>
+                        ${teamHtml}
+                    </div>`;
+                }).join('');
+                
+                // Status Logic
+                let statusBadge = '';
+                let checkinTimeDisplay = '';
+                if (b.checkin_status) {
+                    const date = new Date(b.checkin_time).toLocaleString();
+                    statusBadge = `<span class="status-badge checked-in"><i class="fas fa-check"></i> Checked</span>`;
+                    checkinTimeDisplay = `<div class="checkin-time">${date}</div>`;
+                } else {
+                    statusBadge = `<span class="status-badge pending">Not checked in</span>`;
+                }
+
+                list.innerHTML += `
+                    <div class="booking-row">
+                        <div class="serial-no">#${index + 1}</div>
+                        
+                        <div class="user-details">
+                            <h3>${b.full_name}</h3>
+                            <div class="user-meta">
+                                ${b.email}<br>
+                                ${b.phone}<br>
+                                <span style="color:#666;">${b.ticket_id.split('-')[0]}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="event-list-container">
+                            ${eventsHtml}
+                        </div>
+                        
+                        <div class="payment-amount">
+                            ₹${b.total_amount}
+                        </div>
+                        
+                        <div class="checkin-status-col" style="text-align:right;">
+                            ${statusBadge}
+                            ${checkinTimeDisplay}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function filterBookings() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const status = document.getElementById('statusFilter').value;
+            const eventFilter = document.getElementById('eventFilter').value;
+
+            const filtered = allBookings.filter(b => {
+                // 1. Search (Name, Email, Ticket ID, OR Team Name in events)
+                const matchesSearch = b.full_name.toLowerCase().includes(search) || 
+                                      b.email.toLowerCase().includes(search) || 
+                                      b.ticket_id.includes(search) ||
+                                      b.event_registrations.some(e => e.team_name && e.team_name.toLowerCase().includes(search));
+                
+                // 2. Status Filter
+                let matchesStatus = true;
+                if (status === 'checked') matchesStatus = b.checkin_status === true;
+                if (status === 'pending') matchesStatus = b.checkin_status === false;
+
+                // 3. Event Filter
+                const matchesEvent = eventFilter === 'all' || b.event_registrations.some(e => e.event_name === eventFilter);
+
+                return matchesSearch && matchesStatus && matchesEvent;
+            });
+
+            renderBookings(filtered);
+        }
+
+        // --- Scanner Logic ---
+        function startScanner() {
+            document.getElementById('scannerModal').style.display = 'flex';
+            html5QrcodeScanner = new Html5Qrcode("reader");
+            
+            html5QrcodeScanner.start(
+                { facingMode: "environment" }, 
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                onScanSuccess,
+                onScanFailure
+            ).catch(err => console.error(err));
+        }
+
+        function stopScanner() {
+            if (html5QrcodeScanner) {
+                html5QrcodeScanner.stop().then(() => {
+                    document.getElementById('scannerModal').style.display = 'none';
+                    html5QrcodeScanner.clear();
+                }).catch(err => console.error(err));
+            } else {
+                document.getElementById('scannerModal').style.display = 'none';
+            }
+        }
+
+        function onScanSuccess(decodedText, decodedResult) {
+            if(html5QrcodeScanner) html5QrcodeScanner.pause();
+            currentTicketId = decodedText;
+            
+            const participant = allBookings.find(b => b.ticket_id === currentTicketId);
+            
+            if (participant) {
+                showParticipantDetails(participant);
+            } else {
+                alert("Participant not found or not verified!");
+                html5QrcodeScanner.resume();
+            }
+        }
+
+        function onScanFailure(error) { /* Ignore */ }
+
+        function showParticipantDetails(p) {
+            document.getElementById('scannerModal').style.display = 'none';
+            document.getElementById('detailsModal').style.display = 'flex';
+
+            const eventsList = p.event_registrations.map(e => `<li>${e.event_name}</li>`).join('');
+            
+            // Note: Payment warning removed because we only fetch verified users now
+            
+            let checkinWarning = '';
+            if(p.checkin_status) {
+                checkinWarning = `<div style="color:orange; margin-bottom:15px;">
+                    <i class="fas fa-info-circle"></i> Already Checked In at ${new Date(p.checkin_time).toLocaleTimeString()}
+                </div>`;
+            }
+
+            document.getElementById('scanResultContent').innerHTML = `
+                ${checkinWarning}
+                <h3 style="color:#fff; margin-bottom:5px;">${p.full_name}</h3>
+                <p style="color:#aaa; margin:0;">${p.email}</p>
+                <p style="color:#aaa; margin:0 0 15px;">ID: ${p.ticket_id.split('-')[0]}</p>
+                
+                <div style="text-align:left; border-top:1px solid #444; padding-top:15px;">
+                    <strong style="color:var(--secondary);">Registered Events:</strong>
+                    <ul style="color:#ccc; padding-left:20px; margin-top:5px;">${eventsList}</ul>
+                    <div style="text-align:right; font-weight:bold; color:#00ff88; margin-top:10px;">
+                        Paid: ₹${p.total_amount}
+                    </div>
+                </div>
+            `;
+        }
+
+        function closeDetails() {
+            document.getElementById('detailsModal').style.display = 'none';
+            stopScanner(); 
+            fetchBookings();
+        }
+
+        async function confirmCheckIn() {
+            if (!confirm("Are you sure you want to Check In this participant?")) return;
+
+            try {
+                const timestamp = new Date().toISOString();
+                const { error } = await sb
+                    .from('bookings')
+                    .update({ 
+                        checkin_status: true,
+                        checkin_time: timestamp
+                    })
+                    .eq('ticket_id', currentTicketId);
+
+                if (error) throw error;
+
+                alert("Check-in Successful!");
+                closeDetails();
+                
+            } catch (err) {
+                console.error(err);
+                alert("Check-in Failed: " + err.message);
+            }
+        }
+
+        checkAuth();
+    </script>
+</body>
+</html>

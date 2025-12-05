@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Events | Sambhram 2025</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --primary: #ff0055; --secondary: #00f2ff; --bg-dark: #050505; --bg-card: #111; --text-main: #fff; }
+        body { font-family: 'Outfit', sans-serif; background: var(--bg-dark); color: var(--text-main); padding-bottom: 100px; margin: 0; }
+        
+        header { padding: 20px 0; background: rgba(5,5,5,0.95); position: sticky; top: 0; z-index: 100; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .container { width: 90%; max-width: 1200px; margin: 0 auto; }
+        .logo { font-family: 'Cinzel Decorative', cursive; font-size: 1.5rem; color: #fff; text-decoration: none; font-weight: 700; }
+        
+        .section-title { text-align: center; font-family: 'Cinzel Decorative', cursive; font-size: 2.5rem; margin: 30px 0 10px; background: linear-gradient(45deg, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        /* Tab Buttons */
+        .tabs-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0 50px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #aaa;
+            padding: 12px 30px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            min-width: 120px;
+        }
+
+        .tab-btn:hover {
+            border-color: var(--secondary);
+            color: #fff;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(255, 0, 85, 0.4);
+        }
+
+        /* Views */
+        .event-view { display: none; animation: fadeIn 0.5s ease; }
+        .event-view.active { display: block; }
+        
+        .category-header { 
+            margin-top: 30px; 
+            border-left: 4px solid var(--secondary); 
+            padding-left: 15px; 
+            font-size: 1.5rem; 
+            color: #fff; 
+            margin-bottom: 20px; 
+            font-weight: 600; 
+            text-transform: uppercase; 
+        }
+
+        .events-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        
+        .event-card { background: var(--bg-card); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 20px; position: relative; transition: 0.3s; display: flex; flex-direction: column; }
+        .event-card:hover { border-color: var(--primary); transform: translateY(-5px); box-shadow: 0 10px 30px rgba(255,0,85,0.15); }
+        
+        .tag { position: absolute; top: 15px; right: 15px; font-size: 0.7rem; padding: 4px 10px; border-radius: 20px; font-weight: bold; text-transform: uppercase; }
+        .tag-solo { background: rgba(0,242,255,0.1); color: var(--secondary); border: 1px solid var(--secondary); }
+        .tag-group { background: rgba(0,242,255,0.1); color: var(--secondary); border: 1px solid var(--secondary); }
+        
+        h3 { margin: 10px 0 5px; font-size: 1.2rem; }
+        p { color: #aaa; font-size: 0.9rem; flex-grow: 1; margin-bottom: 15px; }
+        
+        .btn-add { width: 100%; padding: 10px; background: transparent; border: 1px solid var(--primary); color: var(--primary); border-radius: 6px; cursor: pointer; transition: 0.3s; font-weight: 600; }
+        .btn-add:hover, .btn-add.selected { background: var(--primary); color: white; }
+
+        /* Compact Cart Bar */
+        .cart-bar { 
+            position: fixed; 
+            bottom: 20px; 
+            left: 50%; 
+            transform: translate(-50%, 150%); 
+            background: #1a1a1a; 
+            padding: 10px 20px; /* Reduced padding */
+            border-radius: 50px; 
+            display: flex; 
+            align-items: center; 
+            gap: 15px; 
+            border: 1px solid var(--secondary); 
+            box-shadow: 0 5px 20px rgba(0,0,0,0.8); 
+            z-index: 1000; 
+            transition: 0.4s; 
+            width: auto; /* Auto width based on content */
+            min-width: 300px;
+            justify-content: space-between; 
+        }
+        .cart-bar.active { transform: translate(-50%, 0); }
+        
+        .checkout-btn { 
+            background: linear-gradient(45deg, var(--primary), var(--secondary)); 
+            border: none; 
+            padding: 8px 20px; /* Smaller button */
+            border-radius: 30px; 
+            color: white; 
+            font-weight: bold; 
+            cursor: pointer; 
+            font-size: 0.9rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="container" style="display:flex; justify-content:space-between; align-items:center;">
+            <a href="index.html" class="logo">SAMBHRAM 2025</a>
+            <div style="display: flex; gap: 15px;">
+                 <!-- Changed color to yellow (#ffcc00) -->
+                 <a href="profile.html" style="color: #ffcc00; text-decoration: none; font-weight: 600;">
+                    <i class="fas fa-ticket-alt"></i> My Ticket
+                 </a>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        
+        <div class="tabs-container">
+            <button class="tab-btn active" onclick="switchTab('day1')">Day 1</button>
+            <button class="tab-btn" onclick="switchTab('day2')">Day 2</button>
+            <button class="tab-btn" onclick="switchTab('special')">Special Events</button>
+        </div>
+
+        <!-- Day 1 View (Technical) -->
+        <div id="day1" class="event-view active">
+            <h1 class="section-title">Technical Events</h1>
+            
+            <h2 class="category-header">Solo Technical</h2>
+            <div class="events-grid">
+                <div class="event-card">
+                    <span class="tag tag-solo">Solo</span>
+                    <h3>Strategic IT Vision</h3>
+                    <p>IT Manager Challenge</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Strategic IT Vision', 'Solo', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-solo">Solo</span>
+                    <h3>Error Exterminator</h3>
+                    <p>Debug the code</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Error Exterminator', 'Solo', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-solo">Solo</span>
+                    <h3>Luminary Designs</h3>
+                    <p>CAD master challenge</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Luminary Designs', 'Solo', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-solo">Solo</span>
+                    <h3>Word2World</h3>
+                    <p>AI interaction challenge</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Word2World', 'Solo', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-solo">Solo</span>
+                    <h3>Code Wars</h3>
+                    <p>Competitive coding</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Code Wars', 'Solo', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-solo">Solo</span>
+                    <h3>Uxperts</h3>
+                    <p>Poster designing</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Uxperts', 'Solo', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-solo">Solo</span>
+                    <h3>Build It</h3>
+                    <p>Build with playing cards</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Build It', 'Solo', 'Technical')">Add Event</button>
+                </div>
+            </div>
+
+            <h2 class="category-header">Group Technical</h2>
+            <div class="events-grid">
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Shark Tank</h3>
+                    <p>App pitching</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Shark Tank', 'Group', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Dashing Dashboards</h3>
+                    <p>Data visualisation challenge</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Dashing Dashboards', 'Group', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Gerber Battle</h3>
+                    <p>PCB design</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Gerber Battle', 'Group', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Flight Embers</h3>
+                    <p>Aircraft investigation challenge</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Flight Embers', 'Group', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Webverse</h3>
+                    <p>Web Designing competition</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Webverse', 'Group', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Aqua Ignition</h3>
+                    <p>Water rocketry contest</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Aqua Ignition', 'Group', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>IOT League</h3>
+                    <p>Circuit craze</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'IOT League', 'Group', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Eyes off code on</h3>
+                    <p>Blind coding challenge</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Eyes off code on', 'Group', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Bot Fury</h3>
+                    <p>Robo soccer challenge</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Bot Fury', 'Group', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Protoview</h3>
+                    <p>Project exhibition challenge</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Protoview', 'Group', 'Technical')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Line Follower</h3>
+                    <p>Line quest</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Line Follower', 'Group', 'Technical')">Add Event</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Day 2 View (Cultural) -->
+        <div id="day2" class="event-view">
+            <h1 class="section-title">Cultural Events</h1>
+
+            <h2 class="category-header">Solo Cultural</h2>
+            <div class="events-grid">
+                <div class="event-card">
+                    <span class="tag tag-solo">Solo</span>
+                    <h3>Taal Yudha</h3>
+                    <p>Face off dance</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Taal Yudha', 'Solo', 'Cultural')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-solo">Solo</span>
+                    <h3>Sangeetha Sparsh</h3>
+                    <p>Solo singing</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Sangeetha Sparsh', 'Solo', 'Cultural')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-solo">Solo</span>
+                    <h3>Bhava Spruthi</h3>
+                    <p>Solo dance</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Bhava Spruthi', 'Solo', 'Cultural')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-solo">Solo</span>
+                    <h3>Chavi-chitra</h3>
+                    <p>Photography</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Chavi-chitra', 'Solo', 'Cultural')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-solo">Solo</span>
+                    <h3>Anime Vichar</h3>
+                    <p>Anime quiz</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Anime Vichar', 'Solo', 'Cultural')">Add Event</button>
+                </div>
+            </div>
+
+            <h2 class="category-header">Group Cultural</h2>
+            <div class="events-grid">
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Nrithya Parva</h3>
+                    <p>Group dance</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Nrithya Parva', 'Group', 'Cultural')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Khoj Kshetra</h3>
+                    <p>Treasure hunt</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Khoj Kshetra', 'Group', 'Cultural')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Agni Chakravyuha</h3>
+                    <p>Free fire</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Agni Chakravyuha', 'Group', 'Cultural')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Veera Samara</h3>
+                    <p>BGMI</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Veera Samara', 'Group', 'Cultural')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Shakthi Sangram</h3>
+                    <p>Tug of war</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Shakthi Sangram', 'Group', 'Cultural')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Rang Mukham</h3>
+                    <p>Face painting</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Rang Mukham', 'Group', 'Cultural')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Group</span>
+                    <h3>Rang Dhara</h3>
+                    <p>Brand rangoli</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Rang Dhara', 'Group', 'Cultural')">Add Event</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Special View -->
+        <div id="special" class="event-view">
+            <h1 class="section-title">Special Events</h1>
+
+            <div class="events-grid">
+                <div class="event-card">
+                    <span class="tag tag-solo">Special</span>
+                    <h3>Yaksha Kalaram</h3>
+                    <p>Yakshagana performance</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Yaksha Kalaram', 'Solo', 'Special')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-solo">Special</span>
+                    <h3>Drishya Mahima</h3>
+                    <p>Reel making</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Drishya Mahima', 'Solo', 'Special')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-solo">Special</span>
+                    <h3>Shringar Vismaya</h3>
+                    <p>Fashion walk</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Shringar Vismaya', 'Solo', 'Special')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-group">Special</span>
+                    <h3>Run Bhumi</h3>
+                    <p>Gully cricket</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Run Bhumi', 'Group', 'Special')">Add Event</button>
+                </div>
+                <div class="event-card">
+                    <span class="tag tag-solo">Special</span>
+                    <h3>Ludo Samrat</h3>
+                    <p>Ludo champions</p>
+                    <button class="btn-add" onclick="toggleEvent(this, 'Ludo Samrat', 'Solo', 'Special')">Add Event</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="cart-bar" id="cartBar">
+        <div>
+            <span id="cartCount" style="color:var(--secondary); font-weight:bold; font-size:1.1rem;">0</span> Events Selected
+        </div>
+        <button class="checkout-btn" onclick="window.location.href='register.html'">
+            Checkout <i class="fas fa-arrow-right"></i>
+        </button>
+    </div>
+
+    <script>
+        let cart = JSON.parse(localStorage.getItem('sambhram_cart')) || [];
+        
+        function init() {
+            updateCartUI();
+            cart.forEach(item => {
+                const btns = document.querySelectorAll('button');
+                btns.forEach(btn => {
+                    if(btn.getAttribute('onclick') && btn.getAttribute('onclick').includes(`'${item.name}'`)) {
+                        btn.classList.add('selected');
+                        btn.textContent = 'Selected';
+                    }
+                })
+            });
+        }
+
+        function switchTab(tabId) {
+            // Hide all views
+            document.querySelectorAll('.event-view').forEach(view => {
+                view.classList.remove('active');
+            });
+            // Remove active state from buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected view
+            document.getElementById(tabId).classList.add('active');
+            
+            // Set active button
+            const btnIndex = tabId === 'day1' ? 0 : tabId === 'day2' ? 1 : 2;
+            document.querySelectorAll('.tab-btn')[btnIndex].classList.add('active');
+        }
+
+        function toggleEvent(btn, name, type, category) {
+            const index = cart.findIndex(item => item.name === name);
+            
+            if (index === -1) {
+                cart.push({ name, type, category });
+                btn.classList.add('selected');
+                btn.textContent = 'Selected';
+            } else {
+                cart.splice(index, 1);
+                btn.classList.remove('selected');
+                btn.textContent = 'Add Event';
+            }
+            
+            localStorage.setItem('sambhram_cart', JSON.stringify(cart));
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const bar = document.getElementById('cartBar');
+            document.getElementById('cartCount').textContent = cart.length;
+            if (cart.length > 0) bar.classList.add('active');
+            else bar.classList.remove('active');
+        }
+
+        init();
+    </script>
+</body>
+</html>

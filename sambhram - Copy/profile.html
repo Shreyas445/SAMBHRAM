@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Dashboard | Sambhram 2025</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --primary: #ff0055; --secondary: #00f2ff; --bg-dark: #050505; --bg-card: #111; --text-main: #fff; }
+        body { font-family: 'Outfit', sans-serif; background: var(--bg-dark); color: var(--text-main); padding: 40px 0; min-height: 100vh; }
+        .container { width: 90%; max-width: 800px; margin: 0 auto; }
+        
+        /* Header */
+        .profile-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; }
+        .user-welcome h1 { font-family: 'Cinzel Decorative', cursive; font-size: 2rem; margin: 0; color: var(--secondary); }
+        .user-welcome p { color: #aaa; margin: 5px 0 0; }
+        
+        /* Ticket Card */
+        .ticket-card { background: #151515; border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; margin-bottom: 30px; overflow: hidden; position: relative; transition: 0.3s; }
+        .ticket-card:hover { border-color: var(--primary); transform: translateY(-5px); }
+        
+        .ticket-status-bar { padding: 10px 20px; font-weight: bold; text-transform: uppercase; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; }
+        .status-verifying { background: rgba(255, 166, 0, 0.15); color: orange; border-bottom: 1px solid rgba(255, 166, 0, 0.3); }
+        .status-verified { background: rgba(0, 255, 136, 0.15); color: #00ff88; border-bottom: 1px solid rgba(0, 255, 136, 0.3); }
+        .status-rejected { background: rgba(255, 0, 85, 0.15); color: #ff0055; border-bottom: 1px solid rgba(255, 0, 85, 0.3); }
+
+        .ticket-body { padding: 25px; display: grid; grid-template-columns: 1fr 150px; gap: 20px; }
+        
+        .pass-info h2 { margin: 0 0 10px; font-size: 1.8rem; color: #fff; }
+        .pass-price { font-size: 1.2rem; color: var(--primary); margin-bottom: 15px; display: block; }
+        
+        .event-list { margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px; }
+        .event-chip { display: inline-block; background: rgba(255,255,255,0.05); padding: 5px 12px; border-radius: 15px; font-size: 0.85rem; margin: 0 5px 5px 0; border: 1px solid rgba(255,255,255,0.1); }
+
+        /* QR Section */
+        .qr-section { display: flex; flex-direction: column; align-items: center; justify-content: center; border-left: 1px solid rgba(255,255,255,0.1); padding-left: 20px; }
+        
+        .qr-placeholder { width: 120px; height: 120px; background: rgba(255,255,255,0.05); border-radius: 10px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.7rem; color: #555; border: 1px dashed #444; }
+        
+        .qr-img { width: 120px; height: 120px; border-radius: 10px; background: white; padding: 5px; transition: transform 0.3s ease; }
+        
+        .ticket-id { font-family: monospace; color: #666; font-size: 0.8rem; margin-top: 10px; text-align: center; }
+
+        @media (max-width: 600px) {
+            .ticket-body { grid-template-columns: 1fr; }
+            
+            /* Responsive QR Code: Bigger on Phone */
+            .qr-section { 
+                border-left: none; 
+                border-top: 1px solid rgba(255,255,255,0.1); 
+                padding-top: 30px; 
+                padding-left: 0; 
+                margin-top: 10px;
+            }
+            
+            .qr-img { 
+                width: 220px; 
+                height: 220px; 
+                box-shadow: 0 0 20px rgba(0, 255, 136, 0.1);
+            }
+            
+            .qr-placeholder {
+                width: 200px;
+                height: 200px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <a href="events.html" style="color: #aaa; text-decoration: none; margin-bottom: 20px; display: inline-block;"><i class="fas fa-arrow-left"></i> Back to Events</a>
+
+        <div class="profile-header">
+            <div class="user-welcome">
+                <h1>My Arsenal</h1>
+                <p id="userEmailDisplay">Loading profile...</p>
+            </div>
+            <button onclick="logout()" style="background:transparent; border:1px solid #ff4444; color:#ff4444; padding:8px 15px; border-radius:20px; cursor:pointer; font-weight:bold;">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+
+        <div id="ticketsContainer">
+            <div style="text-align:center; padding:40px; color:#444;">
+                <i class="fas fa-circle-notch fa-spin"></i> Loading bookings...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = "YOUR_SUPABASE_URL_HERE";
+        const SUPABASE_KEY = "YOUR_SUPABASE_ANON_KEY_HERE";
+        const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        async function loadProfile() {
+            // We use the email stored during the last registration to fetch ALL tickets for that user
+            const email = localStorage.getItem('sambhram_email');
+            
+            if (!email) {
+                window.location.href = 'events.html'; // No session found
+                return;
+            }
+
+            document.getElementById('userEmailDisplay').textContent = email;
+
+            try {
+                // 1. Fetch all bookings for this email
+                const { data: bookings, error: bError } = await sb
+                    .from('bookings')
+                    .select('*, event_registrations(*)')
+                    .eq('email', email)
+                    .order('created_at', { ascending: false });
+
+                if (bError) throw bError;
+
+                const container = document.getElementById('ticketsContainer');
+                
+                if (!bookings || bookings.length === 0) {
+                    container.innerHTML = `
+                        <div style="text-align:center; padding:50px; border:1px dashed #333; border-radius:20px;">
+                            <h2 style="color:#555;">No Battles Found</h2>
+                            <p style="color:#aaa; margin-bottom:20px;">You haven't registered for any events yet.</p>
+                            <a href="events.html" style="color:var(--secondary); text-decoration:none; font-weight:bold;">Browse Events</a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = bookings.map(booking => {
+                    const isVerified = booking.payment_status === 'verified';
+                    const isRejected = booking.payment_status === 'rejected';
+                    
+                    let statusClass = 'status-verifying';
+                    let statusText = 'Verification Pending';
+                    let qrContent = `
+                        <div class="qr-placeholder">
+                            <div>
+                                <i class="fas fa-lock" style="font-size:1.5rem; margin-bottom:10px;"></i><br>
+                                QR Hidden<br>
+                                <span style="color:#777; font-size:0.8rem;">Pending Verification</span>
+                            </div>
+                        </div>`;
+
+                    if (isVerified) {
+                        statusClass = 'status-verified';
+                        statusText = 'Payment Verified • Access Granted';
+                        qrContent = `
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${booking.ticket_id}" class="qr-img" alt="Entry QR">
+                        `;
+                    } else if (isRejected) {
+                        statusClass = 'status-rejected';
+                        statusText = 'Payment Rejected';
+                        qrContent = `
+                            <div class="qr-placeholder" style="border-color:#ff0055; color:#ff0055;">
+                                <div>
+                                    <i class="fas fa-times-circle" style="font-size:1.5rem; margin-bottom:10px;"></i><br>
+                                    Rejected
+                                </div>
+                            </div>`;
+                    }
+
+                    const eventsHtml = booking.event_registrations.map(e => 
+                        `<span class="event-chip">${e.event_name}</span>`
+                    ).join('');
+
+                    return `
+                        <div class="ticket-card">
+                            <div class="ticket-status-bar ${statusClass}">
+                                <span>${statusText}</span>
+                                <i class="fas ${isVerified ? 'fa-check-circle' : 'fa-clock'}"></i>
+                            </div>
+                            <div class="ticket-body">
+                                <div>
+                                    <div class="pass-info">
+                                        <h2>${booking.pass_type}</h2>
+                                        <span class="pass-price">Amount: ₹${booking.total_amount}</span>
+                                    </div>
+                                    <div style="font-size:0.9rem; color:#aaa; margin-bottom:10px;">
+                                        <strong>Name:</strong> ${booking.full_name}<br>
+                                        <strong>College:</strong> ${booking.college}
+                                    </div>
+                                    <div class="event-list">
+                                        ${eventsHtml}
+                                    </div>
+                                </div>
+                                <div class="qr-section">
+                                    ${qrContent}
+                                    <div class="ticket-id">#${booking.ticket_id.split('-')[0]}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+            } catch (err) {
+                console.error(err);
+                alert("Error loading profile: " + err.message);
+            }
+        }
+
+        function logout() {
+            const input = prompt("Security Check: if nothing is impossible, is it possible for something to be impossible?");
+            
+            if (input && input.toLowerCase() === 'logout') {
+                localStorage.removeItem('sambhram_email');
+                localStorage.removeItem('sambhram_ticket_id');
+                window.location.href = 'events.html';
+            } else {
+                if(input !== null) alert("Incorrect verification. Logout cancelled.");
+            }
+        }
+
+        loadProfile();
+    </script>
+</body>
+</html>

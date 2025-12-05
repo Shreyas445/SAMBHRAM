@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Get Your Pass | Sambhram 2025</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --primary: #ff0055; --secondary: #00f2ff; --bg-dark: #050505; --bg-card: #111; --text-main: #fff; }
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { font-family: 'Outfit', sans-serif; background: var(--bg-dark); color: var(--text-main); padding: 40px 0; }
+        .container { width: 90%; max-width: 800px; margin: 0 auto; padding: 0 20px; }
+        
+        .card { background: var(--bg-card); padding: 30px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; }
+        h2 { font-family: 'Cinzel Decorative', cursive; margin-bottom: 20px; color: var(--secondary); }
+        
+        /* Form Styling */
+        .input-field { 
+            width: 100%; 
+            padding: 15px; 
+            margin-bottom: 15px; 
+            background: rgba(255,255,255,0.05); 
+            border: 1px solid rgba(255,255,255,0.1); 
+            color: #fff; 
+            border-radius: 8px; 
+            outline: none; 
+            transition: 0.3s;
+            font-size: 1rem;
+        }
+        .input-field:focus { border-color: var(--primary); background: rgba(255,255,255,0.08); }
+        
+        .event-item { background: rgba(255,255,255,0.03); padding: 15px; border-radius: 10px; margin-bottom: 10px; border-left: 3px solid var(--primary); position: relative; }
+        .group-fields { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.1); }
+        
+        .remove-btn {
+            color: #ff4444;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: 0.2s;
+            padding: 5px;
+        }
+        .remove-btn:hover { color: #ff0000; transform: scale(1.1); }
+
+        .btn-add-more {
+            width: 100%;
+            padding: 12px;
+            background: transparent;
+            border: 1px dashed rgba(255,255,255,0.2);
+            color: #aaa;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: 0.3s;
+            margin-top: 10px;
+        }
+        .btn-add-more:hover {
+            border-color: var(--secondary);
+            color: var(--secondary);
+            background: rgba(0, 242, 255, 0.05);
+        }
+
+        /* Pass Styles */
+        .pass-container {
+            margin-top: 30px;
+            text-align: center;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 30px;
+        }
+
+        .pass-image-wrapper {
+            width: 100%;
+            border-radius: 15px;
+            overflow: hidden;
+            border: 2px solid var(--secondary);
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.2);
+            position: relative;
+        }
+
+        .pass-image {
+            width: 100%;
+            height: auto;
+            display: block;
+            aspect-ratio: 2500 / 809; 
+            object-fit: cover;
+        }
+
+        .total-amount-section {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .amount-label { color: #aaa; font-size: 1rem; text-transform: uppercase; letter-spacing: 1px; }
+        .final-price { font-size: 3rem; font-weight: bold; color: var(--primary); line-height: 1; margin: 10px 0 5px; text-shadow: 0 0 20px rgba(255, 0, 85, 0.4); }
+        
+        .savings-tag {
+            color: #00ff88;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            display: inline-block;
+            background: rgba(0, 255, 136, 0.1);
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 255, 136, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 255, 136, 0); }
+        }
+
+        .btn-pay { width: 100%; padding: 15px; background: linear-gradient(45deg, #ff0055, #00f2ff); border: none; border-radius: 10px; color: #fff; font-weight: bold; font-size: 1.1rem; cursor: pointer; transition: 0.3s; margin-top: 10px; text-decoration: none; display: inline-block; }
+        .btn-pay:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(255, 0, 85, 0.4); }
+        
+        .btn-outline { background: transparent; border: 1px solid var(--secondary); color: var(--secondary); }
+        .btn-outline:hover { background: rgba(0, 242, 255, 0.1); }
+
+        /* Modal for QR */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); justify-content: center; align-items: center; }
+        .modal-content { background: #1a1a1a; padding: 30px; border-radius: 20px; text-align: center; max-width: 400px; width: 90%; border: 1px solid var(--primary); max-height: 90vh; overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <a href="events.html" style="color: #aaa; text-decoration: none; margin-bottom: 20px; display: inline-block;"><i class="fas fa-arrow-left"></i> Back to Events</a>
+        
+        <div class="card">
+            <h2>Participant Details</h2>
+            <input type="text" id="fullName" placeholder="Full Name" required class="input-field">
+            <input type="email" id="email" placeholder="Email Address" required class="input-field">
+            <input type="tel" id="phone" placeholder="Phone Number" required class="input-field">
+            <input type="text" id="college" placeholder="College Name" required class="input-field">
+        </div>
+
+        <div class="card">
+            <h2>Event Details</h2>
+            
+            <!-- List of Selected Events -->
+            <div id="selectedEventsList"></div>
+
+            <!-- Add More Events Button -->
+            <button class="btn-add-more" onclick="window.location.href='events.html'">
+                <i class="fas fa-plus-circle"></i> Add More Events
+            </button>
+            
+            <!-- Pass Visualization -->
+            <div class="pass-container">
+                <div class="pass-image-wrapper">
+                    <!-- Image src is set dynamically via JS -->
+                    <img src="" alt="Event Pass" class="pass-image" id="passImgElement">
+                </div>
+
+                <!-- Price and Button Section -->
+                <div class="total-amount-section">
+                    <div class="amount-label">Total Payable Amount</div>
+                    <div class="final-price" id="passPrice">₹0</div>
+                    
+                    <!-- Savings Display -->
+                    <div id="savingsDisplay" class="savings-tag" style="display: none;"></div>
+                    
+                    <button id="btnPay" class="btn-pay" onclick="showPaymentModal()">
+                        <i class="fas fa-lock"></i> Pay & Register
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- QR Code Modal -->
+    <div id="qrModal" class="modal">
+        <div class="modal-content">
+            <h2 style="color:white; margin-bottom:5px;">Scan to Pay</h2>
+            <p style="color:#aaa; font-size:0.9rem;">Amount: <span id="modalAmount" style="color:var(--secondary); font-weight:bold;"></span></p>
+            
+            <img src="" alt="Payment QR" style="width: 200px; height: 200px; margin: 15px auto; border-radius: 10px; display: block;" id="qrImage">
+            
+            <!-- Open UPI App Button -->
+            <a id="upiLinkBtn" href="#" class="btn-pay btn-outline" style="width:100%; margin-bottom: 15px;">
+                <i class="fas fa-mobile-alt"></i> Open UPI App
+            </a>
+            
+            <p style="font-size:0.8rem; color:#aaa; margin-bottom:15px;">After payment, click "I Have Paid" to complete registration.</p>
+            
+            <button class="btn-pay" onclick="submitRegistration()">I Have Paid</button>
+            <button style="background:transparent; border:none; color:#aaa; margin-top:10px; cursor:pointer;" onclick="document.getElementById('qrModal').style.display='none'">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = "YOUR_SUPABASE_URL_HERE";
+        const SUPABASE_KEY = "YOUR_SUPABASE_ANON_KEY_HERE";
+        const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let cart = JSON.parse(localStorage.getItem('sambhram_cart')) || [];
+        let finalAmount = 0;
+        let passName = "";
+        let savedAmount = 0;
+
+        function calculatePass() {
+            const count = cart.length;
+            const imgElement = document.getElementById('passImgElement');
+            const savingsElement = document.getElementById('savingsDisplay');
+            
+            let imageName = "coral.png"; // Default
+
+            // Standard Price Calculation (assuming 150 per event)
+            const standardPrice = count * 150;
+
+            if (count === 1) { 
+                finalAmount = 150; 
+                passName = "Coral Pass"; 
+                imageName = "coral.png";
+            }
+            else if (count === 2) { 
+                finalAmount = 200; 
+                passName = "Pearl Pass"; 
+                imageName = "pearl.png";
+            }
+            else if (count === 3) { 
+                finalAmount = 250; 
+                passName = "Aurora Pass"; 
+                imageName = "aurora.png";
+            }
+            else if (count >= 4) { 
+                // Trident Pass Logic
+                if (count === 4) {
+                    finalAmount = 300;
+                } else {
+                    finalAmount = 300 + (count - 4) * 100;
+                }
+                passName = count > 4 ? "Trident Plus Pass" : "Trident Pass"; 
+                imageName = "trident.png";
+            } 
+            else {
+                finalAmount = 0; 
+                passName = "No Selection";
+                imageName = "coral.png"; // Fallback
+            }
+
+            // Calculate Savings
+            savedAmount = standardPrice - finalAmount;
+
+            document.getElementById('passPrice').textContent = `₹${finalAmount}`;
+            imgElement.src = imageName;
+
+            // Show Savings
+            if (savedAmount > 0) {
+                savingsElement.style.display = 'inline-block';
+                savingsElement.innerHTML = `<i class="fas fa-tag"></i> You Saved ₹${savedAmount} with Pass!`;
+            } else {
+                savingsElement.style.display = 'none';
+            }
+        }
+
+        function renderEvents() {
+            const container = document.getElementById('selectedEventsList');
+            if (cart.length === 0) {
+                container.innerHTML = "<p style='color:#aaa'>No events selected.</p>";
+                document.getElementById('btnPay').disabled = true;
+                calculatePass(); // Ensure price resets
+                return;
+            } else {
+                document.getElementById('btnPay').disabled = false;
+            }
+
+            container.innerHTML = cart.map((item, index) => {
+                let groupHtml = '';
+                if (item.type === 'Group') {
+                    groupHtml = `
+                        <div class="group-fields">
+                            <label style="color:var(--secondary); font-size:0.8rem;">Team Details for ${item.name}</label>
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <input type="text" id="teamName_${index}" placeholder="Team Name" required class="input-field" style="margin-bottom:0;">
+                                <input type="text" id="teamLeader_${index}" placeholder="Team Leader Name" required class="input-field" style="margin-bottom:0;">
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="event-item">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <div style="font-weight:600;">
+                                <span>${item.name}</span>
+                                <span style="font-size:0.8rem; background:rgba(255,255,255,0.1); padding:2px 8px; border-radius:4px; margin-left:8px;">${item.type}</span>
+                            </div>
+                            <i class="fas fa-times remove-btn" onclick="removeEvent(${index})" title="Remove"></i>
+                        </div>
+                        ${groupHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function removeEvent(index) {
+            cart.splice(index, 1);
+            localStorage.setItem('sambhram_cart', JSON.stringify(cart));
+            renderEvents();
+            calculatePass();
+        }
+
+        function showPaymentModal() {
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+            const phone = document.getElementById('phone').value;
+            
+            if(!fullName || !email || !phone) {
+                alert("Please fill in your personal details first.");
+                return;
+            }
+            
+            for(let i=0; i<cart.length; i++) {
+                if(cart[i].type === 'Group') {
+                    if(!document.getElementById(`teamName_${i}`).value || !document.getElementById(`teamLeader_${i}`).value) {
+                        alert(`Please enter team details for ${cart[i].name}`);
+                        return;
+                    }
+                }
+            }
+
+            document.getElementById('modalAmount').textContent = `₹${finalAmount}`;
+            
+            // CONSTRUCT UPI STRING CORRECTLY
+            // tr param removed, ref removed to keep it standard
+            const upiData = `upi://pay?pa=7892762687@ybl&pn=SHREYAS K S&mc=0000&mode=02&purpose=00&am=${finalAmount}&tn=${email}`;
+            
+            // Encode the UPI data properly for the QR generator API
+            document.getElementById('qrImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiData)}`;
+            
+            // Set the href for the Open App button
+            document.getElementById('upiLinkBtn').href = upiData;
+            
+            document.getElementById('qrModal').style.display = 'flex';
+        }
+
+        async function submitRegistration() {
+            const btn = document.querySelector('#qrModal .btn-pay');
+            const originalText = btn.textContent;
+            btn.textContent = "Verifying...";
+            btn.disabled = true;
+
+            const userDetails = {
+                full_name: document.getElementById('fullName').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                college: document.getElementById('college').value,
+                usn: "N/A", 
+                pass_type: passName,
+                total_amount: finalAmount,
+                payment_status: 'verifying'
+            };
+
+            try {
+                const { data: booking, error: bookingError } = await sb
+                    .from('bookings')
+                    .insert([userDetails])
+                    .select()
+                    .single();
+
+                if (bookingError) throw bookingError;
+
+                const ticketId = booking.ticket_id;
+
+                const registrations = cart.map((item, index) => ({
+                    ticket_id: ticketId,
+                    event_name: item.name,
+                    event_category: item.category,
+                    event_type: item.type,
+                    team_name: item.type === 'Group' ? document.getElementById(`teamName_${index}`).value : null,
+                    team_leader_name: item.type === 'Group' ? document.getElementById(`teamLeader_${index}`).value : null
+                }));
+
+                const { error: regError } = await sb
+                    .from('event_registrations')
+                    .insert(registrations);
+
+                if (regError) throw regError;
+
+                localStorage.setItem('sambhram_ticket_id', ticketId);
+                localStorage.setItem('sambhram_email', userDetails.email);
+                localStorage.removeItem('sambhram_cart');
+
+                alert("Registration Successful! Your payment is being verified.");
+                window.location.href = 'profile.html';
+
+            } catch (err) {
+                console.error(err);
+                alert("Error: " + err.message);
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        }
+
+        calculatePass();
+        renderEvents();
+    </script>
+</body>
+</html>
